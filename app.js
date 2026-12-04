@@ -1,6 +1,6 @@
 const API_URL = "https://script.google.com/macros/s/AKfycbygeElP_CcDTeldFdvS1uOzSjHBW-xYT9g8LfHgDytpjRVm2vAfrLLvWJh0iB_xa3UVHg/exec";
 
-// ==================== 1. INDEXED DB (รองรับ 10,000+ ข้อ) ====================
+// ==================== 1. INDEXED DB ====================
 const DB_NAME = 'SujipuriDB';
 const DB_VERSION = 1;
 let dbInstance = null;
@@ -51,10 +51,10 @@ async function dbClear(storeName) {
 
 // ==================== 2. GLOBAL STATE & INIT ====================
 let allSubjects = [];
-let userProgress = {}; // key: `${subjectName}_${rowIndex}` -> { wrong: bool, bookmark: bool, seen: bool }
+let userProgress = {};
 let speechDict = {};
+let currentFontScale = 1.0;
 
-// Quiz State
 let quizQueue = [];
 let currentQuizIdx = 0;
 let currentSubjectItems = [];
@@ -65,10 +65,7 @@ let isPaused = false;
 let isAnswerRevealed = false;
 let sessionStats = { correct: 0, wrongList: [] };
 
-// Modal State
 let modalRowIndex = 0;
-
-// Browse State
 let browsePage = 1;
 const PAGE_SIZE = 50;
 
@@ -84,8 +81,8 @@ window.addEventListener('DOMContentLoaded', async () => {
 function loadPreferences() {
   const savedView = localStorage.getItem('sujipuri_view') || (window.innerWidth >= 1024 ? 'view-pc' : window.innerWidth >= 600 ? 'view-tablet' : 'view-mobile');
   setDeviceView(savedView);
-  const savedFont = parseFloat(localStorage.getItem('sujipuri_font') || '1');
-  setFontScale(savedFont);
+  const savedFont = parseFloat(localStorage.getItem('sujipuri_font') || '1.0');
+  applyFontScale(savedFont);
 }
 
 function setDeviceView(viewClass) {
@@ -94,10 +91,30 @@ function setDeviceView(viewClass) {
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewClass));
 }
 
-function setFontScale(scale) {
-  document.documentElement.style.setProperty('--font-scale', scale);
-  localStorage.setItem('sujipuri_font', scale);
-  document.querySelectorAll('[data-font]').forEach(b => b.classList.toggle('active', parseFloat(b.dataset.font) === scale));
+function applyFontScale(scale) {
+  currentFontScale = Math.round(scale * 100) / 100;
+  document.documentElement.style.setProperty('--font-scale', currentFontScale);
+  localStorage.setItem('sujipuri_font', currentFontScale);
+
+  const btnReset = document.getElementById('btn-font-reset');
+  const btnInc = document.getElementById('btn-font-inc');
+  if (currentFontScale <= 1.0) {
+    btnReset.classList.add('active');
+    btnInc.classList.remove('active');
+  } else {
+    btnReset.classList.remove('active');
+    btnInc.classList.add('active');
+  }
+}
+
+function resetFontScale() {
+  applyFontScale(1.0);
+}
+
+function increaseFontScale() {
+  if (currentFontScale < 1.6) {
+    applyFontScale(currentFontScale + 0.15);
+  }
 }
 
 // ==================== 3. SYNC & DATA LOADING ====================
@@ -155,10 +172,8 @@ function populateSubjectDropdowns() {
   selBrowse.innerHTML = '';
 
   allSubjects.forEach((s, idx) => {
-    const opt1 = new Option(`${s.name} (${s.items.length} ข้อ)`, idx);
-    const opt2 = new Option(`${s.name} (${s.items.length} ข้อ)`, idx);
-    selSetup.add(opt1);
-    selBrowse.add(opt2);
+    selSetup.add(new Option(`${s.name} (${s.items.length} ข้อ)`, idx));
+    selBrowse.add(new Option(`${s.name} (${s.items.length} ข้อ)`, idx));
   });
   onSubjectChange();
 }
@@ -168,7 +183,6 @@ function onSubjectChange() {
   const subj = allSubjects[idx];
   if (!subj) return;
 
-  // เติมหมวดหมู่ที่มีในวิชานั้น
   const cats = [...new Set(subj.items.map(i => i.category || 'ทั่วไป'))];
   const selCat = document.getElementById('select-category');
   selCat.innerHTML = '';
@@ -196,9 +210,7 @@ async function loadDictionary() {
     const res = await fetch('./dictionary.json');
     const data = await res.json();
     speechDict = { ...data.abbreviations, ...data.engineer_terms };
-  } catch (e) {
-    console.warn('No dictionary loaded');
-  }
+  } catch (e) {}
 }
 
 function thaiToArabic(text) {
@@ -238,10 +250,17 @@ function speak(text) {
   window.speechSynthesis.speak(utter);
 }
 
-// ==================== 5. QUIZ ENGINE (3 LEVELS) ====================
+// ==================== 5. SCREEN NAVIGATION & QUIZ ENGINE ====================
 function showScreen(name) {
   clearTimers();
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+  // แสดงปุ่มเลือกอุปกรณ์ ปุ่มซิงก์ และแถบสถานะ เฉพาะตอนอยู่หน้าหลัก (setup) เท่านั้น
+  const isHome = name === 'setup';
+  document.getElementById('home-only-device').classList.toggle('hidden', !isHome);
+  document.getElementById('btn-sync').classList.toggle('hidden', !isHome);
+  document.getElementById('status-banner').classList.toggle('hidden', !isHome);
+
   ['setup', 'quiz', 'summary', 'browse'].forEach(s => {
     document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
   });
@@ -313,7 +332,6 @@ function renderQuizQuestion() {
   const progKey = `${quizConfig.subjectName}_${item.rowIndex}`;
   const prog = userProgress[progKey] || {};
 
-  // บันทึกว่าเคยเปิดดูข้อนี้แล้ว
   saveProgress(progKey, { seen: true });
 
   document.getElementById('quiz-progress').innerText = `ข้อที่ ${currentQuizIdx + 1} / ${quizQueue.length}`;
@@ -323,20 +341,16 @@ function renderQuizQuestion() {
   document.getElementById('quiz-question').innerText = item.question;
   document.getElementById('quiz-answer').innerText = item.answer;
 
-  // ซ่อนกล่องเฉลยและแสดงปุ่มกดเฉลย
   document.getElementById('quiz-answer-box').classList.add('hidden');
   document.getElementById('level3-eval-bar').classList.add('hidden');
   document.getElementById('btn-reveal').classList.remove('hidden');
 
-  // ตรวจจับคำว่า "ข้อ ..." เพื่อสร้างปุ่มแง้มดูข้ออ้างอิง
   detectReferenceChips(item.question);
 
-  // เสียงอ่านโจทย์
   if (quizConfig.tts) {
     speak(`ข้อ ${item.no} ${item.question}`);
   }
 
-  // จัดการตัวจับเวลาระดับ 2
   const timerEl = document.getElementById('quiz-timer');
   const pauseBtn = document.getElementById('btn-pause-timer');
   if (quizConfig.level === '2') {
@@ -366,7 +380,6 @@ function revealAnswer() {
   if (quizConfig.level === '3') {
     document.getElementById('level3-eval-bar').classList.remove('hidden');
   } else if (quizConfig.level === '2') {
-    // หลังเฉลยระดับ 2 รอ 30 วินาทีเพื่อไปข้อถัดไปอัตโนมัติ
     const timerEl = document.getElementById('quiz-timer');
     const pauseBtn = document.getElementById('btn-pause-timer');
     timerEl.classList.remove('hidden');
@@ -491,7 +504,7 @@ async function saveProgress(key, patch) {
   await dbPut('progress', updated);
 }
 
-// ==================== 6. ตัวช่วยแง้มดูข้ออ้างอิง & เลื่อนตามแถวจริง ====================
+// ==================== 6. ตัวช่วยแง้มดูข้ออ้างอิง ====================
 function detectReferenceChips(questionText) {
   const container = document.getElementById('ref-chips-container');
   container.innerHTML = '';
@@ -516,7 +529,6 @@ function detectReferenceChips(questionText) {
 }
 
 function openRefModalByNo(targetArabicNo) {
-  // ค้นหาข้อที่มีเลขตรงกัน หรือใช้ลำดับแถวใกล้เคียง
   let found = currentSubjectItems.find(i => thaiToArabic(i.no) === String(targetArabicNo));
   if (!found) {
     const idx = parseInt(targetArabicNo) - 1;
@@ -548,7 +560,7 @@ function closeRefModal() {
   document.getElementById('ref-modal').classList.add('hidden');
 }
 
-// ==================== 7. คลังข้อสอบ & ค้นหาไทย-อารบิก (BROWSE) ====================
+// ==================== 7. คลังข้อสอบ (BROWSE) ====================
 function resetBrowsePage() {
   browsePage = 1;
   renderBrowseList();
