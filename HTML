@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>สุจิปุริ - แอปติวสอบและเสียงอ่าน</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="apple-touch-icon" href="dogjun.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app-shell" class="view-mobile">
+    <!-- แถบเมนูด้านบน -->
+    <header class="top-bar no-print">
+      <div class="brand-mini" onclick="showScreen('setup')">
+        <img src="dogjun.png" alt="โลโก้สุจิปุริ">
+        <h1>สุจิปุริ</h1>
+      </div>
+
+      <div class="toolbar-controls">
+        <!-- ปุ่มสลับขนาดหน้าจอ -->
+        <div class="pill-group" title="ปรับขนาดหน้าจอ">
+          <button class="pill-btn active" data-view="view-mobile" onclick="setDeviceView('view-mobile')">📱 มือถือ</button>
+          <button class="pill-btn" data-view="view-tablet" onclick="setDeviceView('view-tablet')">📟 แท็บเล็ต</button>
+          <button class="pill-btn" data-view="view-pc" onclick="setDeviceView('view-pc')">💻 PC</button>
+        </div>
+
+        <!-- ปรับขนาดตัวอักษร -->
+        <div class="pill-group" title="ขนาดตัวอักษร">
+          <button class="pill-btn" data-font="0.9" onclick="setFontScale(0.9)">ก-</button>
+          <button class="pill-btn active" data-font="1" onclick="setFontScale(1)">ก</button>
+          <button class="pill-btn" data-font="1.2" onclick="setFontScale(1.2)">ก+</button>
+        </div>
+
+        <button id="btn-sync" class="btn-sync" onclick="syncFromSheet()">🔄 ซิงก์ข้อมูล</button>
+      </div>
+    </header>
+
+    <!-- สถานะข้อมูล -->
+    <div id="status-banner" class="no-print" style="font-size: 0.85rem; color: var(--text-muted); text-align: center;">
+      กำลังตรวจสอบฐานข้อมูลในเครื่อง...
+    </div>
+
+    <!-- ==================== 1. หน้าตั้งค่าก่อนเริ่มติว (SETUP) ==================== -->
+    <section id="screen-setup">
+      <div class="hero-logo-box">
+        <img src="dogjun.png" alt="สุจิปุริ">
+        <h2>สุจิปุริ</h2>
+        <p>สุ จิ ปุ ลิ — ฟัง คิด ถาม เขียน</p>
+      </div>
+
+      <div class="setup-grid">
+        <!-- การ์ดเลือกวิชาและกลุ่มข้อสอบ -->
+        <div class="card" style="margin-bottom: 14px;">
+          <div class="section-title">
+            <span>1. เลือกวิชาและคลังข้อสอบ</span>
+            <button class="btn btn-outline btn-sm" onclick="showScreen('browse')">📚 คลังข้อสอบ / พิมพ์โพย</button>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">วิชาที่ต้องการติว</label>
+            <select id="select-subject" onchange="onSubjectChange()"></select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">กลุ่มข้อสอบ (เลือกอย่างใดอย่างหนึ่ง)</label>
+            <div class="radio-list">
+              <label class="radio-item">
+                <input type="radio" name="filterType" value="range" checked onchange="toggleFilterInputs()">
+                <span>กำหนดช่วงข้อเอง</span>
+              </label>
+              <div id="filter-range-box" class="range-inputs">
+                <input type="number" id="input-start" placeholder="ข้อเริ่มต้น (เช่น 1)" min="1">
+                <input type="number" id="input-end" placeholder="ข้อสิ้นสุด (เช่น 50)" min="1">
+              </div>
+
+              <label class="radio-item">
+                <input type="radio" name="filterType" value="category" onchange="toggleFilterInputs()">
+                <span>เลือกตามหมวดหมู่</span>
+              </label>
+              <div id="filter-cat-box" class="hidden" style="margin-top: 6px;">
+                <select id="select-category"></select>
+              </div>
+
+              <label class="radio-item">
+                <input type="radio" name="filterType" value="status" onchange="toggleFilterInputs()">
+                <span>เลือกตามสถานะความจำ</span>
+              </label>
+              <div id="filter-status-box" class="hidden" style="margin-top: 6px;">
+                <select id="select-status">
+                  <option value="wrong">❌ เฉพาะข้อที่เคยตอบผิด</option>
+                  <option value="bookmark">⭐ เฉพาะข้อที่ปักหมุดไว้</option>
+                  <option value="unseen">🆕 เฉพาะข้อที่ยังไม่เคยทำ</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- การ์ดตั้งค่าโหมดติวและเสียงอ่าน -->
+        <div class="card" style="margin-bottom: 14px;">
+          <div class="section-title">2. รูปแบบการติว & เสียงอ่าน</div>
+
+          <div class="form-group">
+            <label class="form-label">ระดับการติว</label>
+            <select id="select-level" onchange="toggleDelayInput()">
+              <option value="1">ระดับ 1 — เบื้องต้น (อ่านจำ ไม่จับเวลา)</option>
+              <option value="2">ระดับ 2 — หน่วงเวลา (ฝึกคิดแข่งเวลา)</option>
+              <option value="3">ระดับ 3 — วัดผล & บันทึกคะแนน</option>
+            </select>
+          </div>
+
+          <div id="delay-setting-box" class="form-group hidden">
+            <label class="form-label">เวลาคิดโจทย์ก่อนเฉลยอัตโนมัติ (วินาที)</label>
+            <input type="number" id="input-delay" value="10" min="3" max="120">
+          </div>
+
+          <div class="grid-2 form-group">
+            <div>
+              <label class="form-label">ลำดับข้อ</label>
+              <select id="select-order">
+                <option value="seq">เรียงตามข้อ</option>
+                <option value="shuffle">สุ่มลำดับ (Shuffle)</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">เสียงอ่าน (TTS)</label>
+              <select id="select-tts">
+                <option value="on">🔊 เปิดเสียงอ่าน</option>
+                <option value="off">🔇 ปิดเสียง</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">ความเร็วเสียงพูด</label>
+            <select id="select-rate">
+              <option value="0.85">0.85x (ช้า ชัดเจน)</option>
+              <option value="1" selected>1.0x (ปกติ)</option>
+              <option value="1.25">1.25x (เร็วปานกลาง)</option>
+              <option value="1.5">1.5x (ทบทวนไว)</option>
+            </select>
+          </div>
+
+          <button class="btn btn-gold btn-full" onclick="startQuiz()">🚀 เริ่มติวทันที</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. หน้าติวข้อสอบ (QUIZ) ==================== -->
+    <section id="screen-quiz" class="hidden">
+      <div class="card">
+        <div class="quiz-header">
+          <div>
+            <span id="quiz-progress" class="badge">ข้อที่ 1 / 10</span>
+            <span id="quiz-qno" class="badge" style="margin-left: 4px;">#1</span>
+          </div>
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <span id="quiz-timer" class="timer-box hidden">⏱ 10 วิ</span>
+            <button id="btn-pause-timer" class="btn btn-outline btn-sm hidden" onclick="togglePauseTimer()">⏸ พัก</button>
+            <button class="btn btn-outline btn-sm" onclick="toggleBookmarkCurrent()" id="btn-quiz-bookmark">☆ ปักหมุด</button>
+            <button class="btn btn-outline btn-sm" onclick="exitQuiz()">✖ ออก</button>
+          </div>
+        </div>
+
+        <!-- ปุ่มแง้มดูข้ออ้างอิง (สร้างอัตโนมัติถ้าเจอคำว่า ข้อ...) -->
+        <div id="ref-chips-container" class="ref-chips hidden"></div>
+
+        <!-- โจทย์ -->
+        <div id="quiz-question" class="q-text"></div>
+        <button class="btn btn-outline btn-sm" onclick="speakCurrentQuestion()">🔊 ฟังโจทย์อีกครั้ง</button>
+
+        <!-- กล่องคำตอบ -->
+        <div id="quiz-answer-box" class="a-box hidden">
+          <div class="a-label">✅ คำตอบ / เฉลย</div>
+          <div id="quiz-answer" class="a-text"></div>
+          <div style="margin-top: 10px;">
+            <button class="btn btn-outline btn-sm" onclick="speakCurrentAnswer()">🔊 ฟังคำตอบอีกครั้ง</button>
+          </div>
+
+          <!-- แถบประเมินผลสำหรับระดับ 3 -->
+          <div id="level3-eval-bar" class="eval-bar hidden">
+            <button class="btn btn-success" onclick="recordLevel3(true)">✔ ตอบถูก</button>
+            <button class="btn btn-danger" onclick="recordLevel3(false)">✖ ตอบผิด</button>
+            <button class="btn btn-warning" onclick="toggleBookmarkCurrent()">⭐</button>
+          </div>
+        </div>
+
+        <!-- ปุ่มควบคุมการเดินข้อ -->
+        <div class="quiz-actions">
+          <button id="btn-reveal" class="btn btn-gold btn-full" onclick="revealAnswer()">👁 แสดงเฉลย</button>
+          <div class="grid-2">
+            <button class="btn btn-outline" onclick="prevQuestion()">⬅ ข้อก่อนหน้า</button>
+            <button id="btn-next" class="btn btn-gold" onclick="nextQuestion()">ข้อถัดไป ➡</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. หน้าสรุปผลคะแนน (SUMMARY) ==================== -->
+    <section id="screen-summary" class="hidden">
+      <div class="card" style="text-align: center;">
+        <h2 style="color: var(--gold); margin-bottom: 8px;">🏆 สรุปผลการติว</h2>
+        <p id="summary-stats" style="font-size: 1.2rem; margin: 16px 0;"></p>
+        <div style="display: flex; flex-direction: column; gap: 10px; max-width: 360px; margin: auto;">
+          <button id="btn-retry-wrong" class="btn btn-danger hidden" onclick="retryWrongQuestions()">🔁 ติวซ่อมเฉพาะข้อที่ผิด</button>
+          <button class="btn btn-gold" onclick="showScreen('setup')">🏠 กลับหน้าตั้งค่า</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. หน้าคลังข้อสอบ & พิมพ์โพย (BROWSE) ==================== -->
+    <section id="screen-browse" class="hidden">
+      <div class="card">
+        <div class="section-title no-print">
+          <span>📚 คลังข้อสอบ & ค้นหา</span>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn btn-gold btn-sm" onclick="window.print()">🖨 พิมพ์โพยสรุป</button>
+            <button class="btn btn-outline btn-sm" onclick="showScreen('setup')">⬅ กลับ</button>
+          </div>
+        </div>
+
+        <div class="grid-2 form-group no-print">
+          <select id="browse-subject" onchange="resetBrowsePage()"></select>
+          <select id="browse-filter" onchange="resetBrowsePage()">
+            <option value="all">แสดงทั้งหมด</option>
+            <option value="bookmark">⭐ เฉพาะที่ปักหมุด</option>
+            <option value="wrong">❌ เฉพาะที่เคยตอบผิด</option>
+          </select>
+        </div>
+
+        <div class="form-group no-print">
+          <input type="text" id="browse-search" placeholder="🔍 ค้นหาคำสำคัญ หรือเลขข้อ (พิมพ์ 200 เจอ ๒๐๐)..." oninput="resetBrowsePage()">
+        </div>
+
+        <div id="browse-info" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;"></div>
+        <div id="browse-list"></div>
+
+        <div class="pagination no-print">
+          <button class="btn btn-outline btn-sm" onclick="changeBrowsePage(-1)">⬅ ก่อนหน้า</button>
+          <span id="browse-page-label" style="font-size: 0.9rem;">หน้า 1</span>
+          <button class="btn btn-outline btn-sm" onclick="changeBrowsePage(1)">ถัดไป ➡</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== MODAL แง้มดูข้ออ้างอิง ==================== -->
+  <div id="ref-modal" class="modal-backdrop hidden" onclick="closeRefModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <span id="modal-ref-title" class="badge">อ้างอิงข้อที่...</span>
+        <button class="btn btn-outline btn-sm" onclick="closeRefModal()">✖ ปิด</button>
+      </div>
+      <div id="modal-ref-q" class="q-text" style="font-size: 1.05rem;"></div>
+      <div class="a-box" style="margin-top: 10px;">
+        <div class="a-label">คำตอบ</div>
+        <div id="modal-ref-a" class="a-text" style="font-size: 1rem;"></div>
+      </div>
+      <div class="modal-nav">
+        <button class="btn btn-outline btn-sm" onclick="navigateModalRow(-1)">⬅ ข้อก่อนหน้า (ในชีต)</button>
+        <button class="btn btn-outline btn-sm" onclick="navigateModalRow(1)">ข้อถัดไป (ในชีต) ➡</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
