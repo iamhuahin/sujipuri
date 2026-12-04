@@ -37,7 +37,7 @@ body {
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   border-left: 1px solid #1a1a1a;
   border-right: 1px solid #1a1a1a;
   transition: max-width 0.25s ease;
@@ -100,7 +100,7 @@ body {
   border: none;
   padding: 5px 10px;
   border-radius: 6px;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -124,34 +124,6 @@ body {
 .btn-sync:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-/* โลโก้หน้าแรก */
-.hero-logo-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 12px 0 4px;
-}
-
-.hero-logo-box img {
-  width: 130px;
-  height: 130px;
-  object-fit: contain;
-  margin-bottom: 8px;
-  filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.25));
-}
-
-.hero-logo-box h2 {
-  font-size: 1.75rem;
-  color: var(--gold);
-  letter-spacing: 1px;
-}
-
-.hero-logo-box p {
-  font-size: 0.9rem;
-  color: var(--text-muted);
 }
 
 /* การ์ดและฟอร์ม */
@@ -405,15 +377,3 @@ select:focus, input:focus {
 }
 
 .hidden { display: none !important; }
-
-/* โหมดสั่งพิมพ์โพยสรุป (Print-friendly) */
-@media print {
-  body { background: #fff !important; color: #000 !important; display: block; }
-  #app-shell { max-width: 100% !important; background: #fff !important; border: none; padding: 0; }
-  .no-print, .top-bar, .pagination, button, select, input { display: none !important; }
-  .card { background: #fff !important; border: none !important; padding: 0 !important; }
-  .browse-item { border-bottom: 1px solid #ccc !important; page-break-inside: avoid; padding: 10px 0; }
-  .q-text, .a-text { color: #000 !important; font-size: 12pt !important; }
-  .a-box { background: #f9f9f9 !important; border: 1px solid #ddd !important; border-left: 3px solid #000 !important; }
-  .a-label { color: #000 !important; }
-}
