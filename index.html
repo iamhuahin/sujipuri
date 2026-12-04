@@ -16,50 +16,44 @@
 <body>
   <div id="app-shell" class="view-mobile">
     <!-- แถบเมนูด้านบน -->
-    <header class="top-bar no-print">
+    <header class="top-bar">
       <div class="brand-mini" onclick="showScreen('setup')">
         <img src="dogjun.png" alt="โลโก้สุจิปุริ">
         <h1>สุจิปุริ</h1>
       </div>
 
       <div class="toolbar-controls">
-        <!-- ปุ่มสลับขนาดหน้าจอ -->
-        <div class="pill-group" title="ปรับขนาดหน้าจอ">
+        <!-- ปุ่มสลับขนาดหน้าจอ (แสดงเฉพาะหน้าหลัก) -->
+        <div id="home-only-device" class="pill-group" title="ปรับขนาดหน้าจอ">
           <button class="pill-btn active" data-view="view-mobile" onclick="setDeviceView('view-mobile')">📱 มือถือ</button>
           <button class="pill-btn" data-view="view-tablet" onclick="setDeviceView('view-tablet')">📟 แท็บเล็ต</button>
           <button class="pill-btn" data-view="view-pc" onclick="setDeviceView('view-pc')">💻 PC</button>
         </div>
 
-        <!-- ปรับขนาดตัวอักษร -->
+        <!-- ปรับขนาดตัวอักษร: ก (รีเซตขนาดเล็กสุด) / ก+ (ขยายเพิ่มขึ้นเรื่อยๆ) -->
         <div class="pill-group" title="ขนาดตัวอักษร">
-          <button class="pill-btn" data-font="0.9" onclick="setFontScale(0.9)">ก-</button>
-          <button class="pill-btn active" data-font="1" onclick="setFontScale(1)">ก</button>
-          <button class="pill-btn" data-font="1.2" onclick="setFontScale(1.2)">ก+</button>
+          <button id="btn-font-reset" class="pill-btn active" onclick="resetFontScale()">ก</button>
+          <button id="btn-font-inc" class="pill-btn" onclick="increaseFontScale()">ก+</button>
         </div>
 
+        <!-- ปุ่มซิงก์ข้อมูล (แสดงเฉพาะหน้าหลัก) -->
         <button id="btn-sync" class="btn-sync" onclick="syncFromSheet()">🔄 ซิงก์ข้อมูล</button>
       </div>
     </header>
 
-    <!-- สถานะข้อมูล -->
-    <div id="status-banner" class="no-print" style="font-size: 0.85rem; color: var(--text-muted); text-align: center;">
+    <!-- สถานะข้อมูล (แสดงเฉพาะหน้าหลัก) -->
+    <div id="status-banner" style="font-size: 0.85rem; color: var(--text-muted); text-align: center;">
       กำลังตรวจสอบฐานข้อมูลในเครื่อง...
     </div>
 
     <!-- ==================== 1. หน้าตั้งค่าก่อนเริ่มติว (SETUP) ==================== -->
     <section id="screen-setup">
-      <div class="hero-logo-box">
-        <img src="dogjun.png" alt="สุจิปุริ">
-        <h2>สุจิปุริ</h2>
-        <p>สุ จิ ปุ ลิ — ฟัง คิด ถาม เขียน</p>
-      </div>
-
       <div class="setup-grid">
         <!-- การ์ดเลือกวิชาและกลุ่มข้อสอบ -->
         <div class="card" style="margin-bottom: 14px;">
           <div class="section-title">
             <span>1. เลือกวิชาและคลังข้อสอบ</span>
-            <button class="btn btn-outline btn-sm" onclick="showScreen('browse')">📚 คลังข้อสอบ / พิมพ์โพย</button>
+            <button class="btn btn-outline btn-sm" onclick="showScreen('browse')">📚 คลังข้อสอบ</button>
           </div>
 
           <div class="form-group">
@@ -168,7 +162,7 @@
           </div>
         </div>
 
-        <!-- ปุ่มแง้มดูข้ออ้างอิง (สร้างอัตโนมัติถ้าเจอคำว่า ข้อ...) -->
+        <!-- ปุ่มแง้มดูข้ออ้างอิง -->
         <div id="ref-chips-container" class="ref-chips hidden"></div>
 
         <!-- โจทย์ -->
@@ -214,18 +208,15 @@
       </div>
     </section>
 
-    <!-- ==================== 4. หน้าคลังข้อสอบ & พิมพ์โพย (BROWSE) ==================== -->
+    <!-- ==================== 4. หน้าคลังข้อสอบ (BROWSE) ==================== -->
     <section id="screen-browse" class="hidden">
       <div class="card">
-        <div class="section-title no-print">
+        <div class="section-title">
           <span>📚 คลังข้อสอบ & ค้นหา</span>
-          <div style="display: flex; gap: 6px;">
-            <button class="btn btn-gold btn-sm" onclick="window.print()">🖨 พิมพ์โพยสรุป</button>
-            <button class="btn btn-outline btn-sm" onclick="showScreen('setup')">⬅ กลับ</button>
-          </div>
+          <button class="btn btn-outline btn-sm" onclick="showScreen('setup')">⬅ กลับหน้าหลัก</button>
         </div>
 
-        <div class="grid-2 form-group no-print">
+        <div class="grid-2 form-group">
           <select id="browse-subject" onchange="resetBrowsePage()"></select>
           <select id="browse-filter" onchange="resetBrowsePage()">
             <option value="all">แสดงทั้งหมด</option>
@@ -234,14 +225,14 @@
           </select>
         </div>
 
-        <div class="form-group no-print">
+        <div class="form-group">
           <input type="text" id="browse-search" placeholder="🔍 ค้นหาคำสำคัญ หรือเลขข้อ (พิมพ์ 200 เจอ ๒๐๐)..." oninput="resetBrowsePage()">
         </div>
 
         <div id="browse-info" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;"></div>
         <div id="browse-list"></div>
 
-        <div class="pagination no-print">
+        <div class="pagination">
           <button class="btn btn-outline btn-sm" onclick="changeBrowsePage(-1)">⬅ ก่อนหน้า</button>
           <span id="browse-page-label" style="font-size: 0.9rem;">หน้า 1</span>
           <button class="btn btn-outline btn-sm" onclick="changeBrowsePage(1)">ถัดไป ➡</button>
@@ -251,7 +242,7 @@
   </div>
 
   <!-- ==================== MODAL แง้มดูข้ออ้างอิง ==================== -->
-  <div id="ref-modal" class="modal-backdrop hidden" onclick="closeRefModal(event)">
+  <div id="ref-modal" class="modal-backdrop hidden" onclick="closeRefModal()">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
         <span id="modal-ref-title" class="badge">อ้างอิงข้อที่...</span>
